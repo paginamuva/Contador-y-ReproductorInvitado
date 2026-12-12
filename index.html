@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Especial de Radio — Contador y Reproductor Invitado</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Space+Grotesk:wght@700;800;900&display=swap" rel="stylesheet" />
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #050811;
+            color: #f8fafc;
+        }
+        .font-display {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        /* Estilo retro-neón para el reproductor invitado */
+        .neo-card {
+            background: #070b16;
+            border: 3px solid #ff2a85;
+            box-shadow: 0 0 28px rgba(255, 42, 133, 0.22);
+        }
+        .neo-play-btn {
+            background: #ff2a85;
+            box-shadow: 4px 4px 0px #00e5ff;
+            transition: transform 0.12s ease, filter 0.15s ease;
+        }
+        .neo-play-btn:hover {
+            filter: brightness(1.08);
+        }
+        .neo-play-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px #00e5ff;
+        }
+        .neo-stop-btn {
+            border: 2px solid #ff2a85;
+            transition: background-color 0.15s ease, transform 0.12s ease;
+        }
+        .neo-stop-btn:active {
+            transform: scale(0.96);
+        }
+        /* Slider personalizado estilo cian */
+        input[type="range"].cyan-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.14);
+            height: 8px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"].cyan-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #00e5ff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.75);
+        }
+        input[type="range"].cyan-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border: none;
+            border-radius: 50%;
+            background: #00e5ff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.75);
+        }
+        @keyframes highlightPulse {
+            0%, 100% { box-shadow: 0 0 28px rgba(255, 42, 133, 0.25); }
+            50% { box-shadow: 0 0 42px rgba(0, 229, 255, 0.55); }
+        }
+        .player-alert {
+            animation: highlightPulse 1.4s ease-in-out 3;
+        }
+    </style>
+</head>
+<body class="min-h-screen w-full overflow-x-hidden flex flex-col items-center justify-center p-4 sm:p-6 md:p-8">
+
+    <!-- Contenedor principal responsive -->
+    <div class="w-full max-w-4xl mx-auto space-y-6">
+
+        <!-- Barra superior de vista previa / simulación -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 border border-white/10 rounded-2xl px-4 py-3">
+            <div class="flex items-center gap-2 text-xs text-slate-300">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></span>
+                <span>Vista previa interactiva del módulo especial</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button
+                    type="button"
+                    id="btnSimulateLive"
+                    class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-red-600 to-amber-500 hover:brightness-110 text-white font-bold text-xs uppercase tracking-wider transition cursor-pointer">
+                    ⚡ Simular inicio (00:00)
+                </button>
+                <button
+                    type="button"
+                    id="btnResetCountdown"
+                    class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-semibold text-xs uppercase tracking-wider transition cursor-pointer">
+                    ↺ Reiniciar contador
+                </button>
+            </div>
+        </div>
+
+        <!-- Fila superior: Modulo Cuenta Regresiva -->
+        <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+            <div class="space-y-1 text-center lg:text-left">
+                <span class="inline-block text-[11px] font-bold uppercase tracking-widest text-pink-400">
+                    Programación Especial
+                </span>
+                <h1 class="font-display font-black text-2xl sm:text-3xl text-white tracking-tight">
+                    Conexión en Vivo · Los 40 Villavicencio
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-400">
+                    Al llegar el contador a cero, el banner habilita la transmisión directa en el reproductor invitado.
+                </p>
+            </div>
+
+            <!-- Modulo Cuenta Regresiva -->
+            <div class="w-full lg:w-auto bg-slate-950/90 p-4 rounded-2xl border border-white/10 text-center shrink-0" id="countdownModule">
+                <p class="text-[10px] uppercase font-bold tracking-widest text-amber-400 mb-2" id="countdownHeader">
+                    Tiempo restante para el Especial:
+                </p>
+
+                <div class="grid grid-cols-4 gap-2 text-center" id="countdownTimer">
+                    <div class="bg-white/5 p-2 rounded-xl min-w-[58px]">
+                        <span class="font-display font-black text-xl text-white block" id="cdDays">00</span>
+                        <span class="text-[9px] text-gray-400 uppercase font-semibold">Días</span>
+                    </div>
+                    <div class="bg-white/5 p-2 rounded-xl min-w-[58px]">
+                        <span class="font-display font-black text-xl text-amber-400 block" id="cdHours">00</span>
+                        <span class="text-[9px] text-gray-400 uppercase font-semibold">Horas</span>
+                    </div>
+                    <div class="bg-white/5 p-2 rounded-xl min-w-[58px]">
+                        <span class="font-display font-black text-xl text-cyan-400 block" id="cdMinutes">00</span>
+                        <span class="text-[9px] text-gray-400 uppercase font-semibold">Min</span>
+                    </div>
+                    <div class="bg-white/5 p-2 rounded-xl min-w-[58px]">
+                        <span class="font-display font-black text-xl text-pink-500 block" id="cdSeconds">00</span>
+                        <span class="text-[9px] text-gray-400 uppercase font-semibold">Seg</span>
+                    </div>
+                </div>
+
+                <!-- Banner de "En Vivo Ahora" -->
+                <div
+                    class="hidden mt-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-red-600 to-amber-500 font-bold text-sm text-white flex flex-col sm:flex-row items-center justify-between gap-3"
+                    id="onAirNowBanner">
+                    <span class="animate-pulse">🔥 ¡ESPECIAL EN VIVO AHORA MISMO!</span>
+                    <button
+                        type="button"
+                        id="btnPlayGuestSpecial"
+                        class="px-3 py-1.5 rounded-lg bg-slate-950 text-pink-400 hover:bg-slate-900 hover:text-white transition text-xs uppercase tracking-wider cursor-pointer shrink-0">
+                        ▶ Reproducir Los 40 Villavicencio
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reproductor Invitado -->
+        <section id="guestPlayerContainer" class="relative pt-3">
+            <!-- Etiqueta superior -->
+            <div class="inline-flex items-center gap-2 bg-[#ff2a85] text-slate-950 font-black text-xs uppercase tracking-wider px-3.5 py-1.5 rounded-lg border-2 border-slate-950 shadow-md ml-4 -mb-3 relative z-10">
+                <span>REPRODUCTOR INVITADO</span>
+                <span aria-hidden="true">📻</span>
+            </div>
+
+            <div id="guestPlayerCard" class="neo-card rounded-3xl p-5 sm:p-7 md:p-8 pt-7 sm:pt-8 space-y-6">
+                <!-- Cabecera de emisora -->
+                <div class="space-y-2">
+                    <div class="inline-block bg-[#ff2a85] px-2.5 py-1 rounded-sm">
+                        <h2 id="guestStationTitle" class="font-display font-black text-2xl sm:text-3xl md:text-4xl text-white uppercase tracking-tight leading-none">
+                            LOS 40 VILLAVICENCIO
+                        </h2>
+                    </div>
+                    <p id="guestStationSubtitle" class="text-xs sm:text-sm font-medium text-[#ff4d94]">
+                        Stream oficial StreamTheWorld · Los éxitos del momento
+                    </p>
+                </div>
+
+                <!-- Línea divisoria -->
+                <div class="border-t border-white/10"></div>
+
+                <!-- Controles inferiores -->
+                <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-5">
+                    <!-- Botones Reproducir y Stop -->
+                    <div class="flex items-center gap-3">
+                        <button
+                            type="button"
+                            id="btnGuestPlayPause"
+                            class="neo-play-btn flex-1 md:flex-initial inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl font-display font-black text-sm sm:text-base text-white uppercase tracking-wider cursor-pointer">
+                            <span id="playIcon" aria-hidden="true">▶</span>
+                            <span id="playLabel">REPRODUCIR</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            id="btnGuestStop"
+                            title="Detener transmisión"
+                            aria-label="Detener transmisión"
+                            class="neo-stop-btn w-13 h-13 sm:w-14 sm:h-14 rounded-xl bg-slate-950 flex items-center justify-center text-white hover:bg-slate-900 cursor-pointer shrink-0">
+                            <span class="w-4 h-4 bg-white rounded-[2px] block"></span>
+                        </button>
+                    </div>
+
+                    <!-- Control de volumen y badge de estado -->
+                    <div class="flex flex-wrap items-center justify-between md:justify-end gap-4">
+                        <div class="flex items-center gap-3 border-2 border-[#00e5ff] rounded-xl px-3.5 py-2.5 bg-slate-950/80 flex-1 sm:flex-initial">
+                            <button
+                                type="button"
+                                id="btnMuteToggle"
+                                class="text-[#00e5ff] hover:text-white transition text-base leading-none cursor-pointer"
+                                title="Silenciar / Activar sonido"
+                                aria-label="Silenciar o activar sonido">
+                                🔊
+                            </button>
+                            <input
+                                type="range"
+                                id="guestVolumeSlider"
+                                min="0"
+                                max="100"
+                                value="80"
+                                aria-label="Volumen del reproductor invitado"
+                                class="cyan-slider w-28 sm:w-36"
+                            />
+                        </div>
+
+                        <span
+                            id="guestStatusBadge"
+                            class="inline-flex items-center justify-center px-3.5 py-2 rounded-lg border-2 border-amber-400 bg-slate-950 text-amber-400 font-display font-extrabold text-xs uppercase tracking-wider">
+                            PAUSADO
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Mensaje informativo / estado de conexión -->
+                <div id="guestFeedbackMsg" class="text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <span id="guestStatusText">Listo para conectar a Los 40 Villavicencio.</span>
+                    <span class="text-[11px] text-slate-500 truncate max-w-full">Stream: LOS40_VILLAO.mp3</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Elemento de audio oculto -->
+        <audio id="guestAudio" preload="none"></audio>
+    </div>
+
+    <script>
+        // URL oficial del stream invitado solicitado
+        const SPECIAL_STREAM_URL = "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_VILLAO.mp3";
+        const SPECIAL_STATION_NAME = "LOS 40 VILLAVICENCIO";
+        const SPECIAL_STATION_SUBTITLE = "Stream oficial StreamTheWorld · Los éxitos del momento";
+
+        // Duración por defecto de la cuenta regresiva de demostración (15 segundos)
+        const DEMO_COUNTDOWN_SECONDS = 15;
+        let targetTimestamp = Date.now() + DEMO_COUNTDOWN_SECONDS * 1000;
+        let eventTriggered = false;
+
+        // Referencias DOM — Contador
+        const elDays = document.getElementById("cdDays");
+        const elHours = document.getElementById("cdHours");
+        const elMinutes = document.getElementById("cdMinutes");
+        const elSeconds = document.getElementById("cdSeconds");
+        const elTimer = document.getElementById("countdownTimer");
+        const elHeader = document.getElementById("countdownHeader");
+        const elBanner = document.getElementById("onAirNowBanner");
+        const btnPlayGuestSpecial = document.getElementById("btnPlayGuestSpecial");
+
+        // Referencias DOM — Botones de prueba
+        const btnSimulateLive = document.getElementById("btnSimulateLive");
+        const btnResetCountdown = document.getElementById("btnResetCountdown");
+
+        // Referencias DOM — Reproductor Invitado
+        const guestAudio = document.getElementById("guestAudio");
+        const guestPlayerCard = document.getElementById("guestPlayerCard");
+        const guestStationTitle = document.getElementById("guestStationTitle");
+        const guestStationSubtitle = document.getElementById("guestStationSubtitle");
+        const btnGuestPlayPause = document.getElementById("btnGuestPlayPause");
+        const playIcon = document.getElementById("playIcon");
+        const playLabel = document.getElementById("playLabel");
+        const btnGuestStop = document.getElementById("btnGuestStop");
+        const btnMuteToggle = document.getElementById("btnMuteToggle");
+        const guestVolumeSlider = document.getElementById("guestVolumeSlider");
+        const guestStatusBadge = document.getElementById("guestStatusBadge");
+        const guestStatusText = document.getElementById("guestStatusText");
+
+        let isPlaying = false;
+
+        function padZero(num) {
+            return String(Math.max(0, num)).padStart(2, "0");
+        }
+
+        // Inicializa volumen
+        guestAudio.volume = Number(guestVolumeSlider.value) / 100;
+
+        function setPlayerUIState(state) {
+            // state: "paused" | "loading" | "live"
+            if (state === "live") {
+                isPlaying = true;
+                playIcon.textContent = "❚❚";
+                playLabel.textContent = "PAUSAR";
+                guestStatusBadge.textContent = "EN VIVO";
+                guestStatusBadge.className =
+                    "inline-flex items-center justify-center px-3.5 py-2 rounded-lg border-2 border-emerald-400 bg-emerald-950/60 text-emerald-300 font-display font-extrabold text-xs uppercase tracking-wider";
+                guestStatusText.textContent = `Transmitiendo en vivo: ${SPECIAL_STATION_NAME}`;
+            } else if (state === "loading") {
+                isPlaying = true;
+                playIcon.textContent = "⏳";
+                playLabel.textContent = "CONECTANDO";
+                guestStatusBadge.textContent = "CONECTANDO";
+                guestStatusBadge.className =
+                    "inline-flex items-center justify-center px-3.5 py-2 rounded-lg border-2 border-cyan-400 bg-slate-950 text-cyan-300 font-display font-extrabold text-xs uppercase tracking-wider";
+                guestStatusText.textContent = `Conectando con ${SPECIAL_STATION_NAME}...`;
+            } else {
+                isPlaying = false;
+                playIcon.textContent = "▶";
+                playLabel.textContent = "REPRODUCIR";
+                guestStatusBadge.textContent = "PAUSADO";
+                guestStatusBadge.className =
+                    "inline-flex items-center justify-center px-3.5 py-2 rounded-lg border-2 border-amber-400 bg-slate-950 text-amber-400 font-display font-extrabold text-xs uppercase tracking-wider";
+            }
+        }
+
+        function focusGuestPlayer() {
+            guestPlayerCard.scrollIntoView({ behavior: "smooth", block: "center" });
+            guestPlayerCard.classList.remove("player-alert");
+            void guestPlayerCard.offsetWidth; // Reinicia animación
+            guestPlayerCard.classList.add("player-alert");
+        }
+
+        async function playGuestSpecialStream(shouldScroll = false) {
+            guestStationTitle.textContent = SPECIAL_STATION_NAME;
+            guestStationSubtitle.textContent = SPECIAL_STATION_SUBTITLE;
+
+            if (shouldScroll) {
+                focusGuestPlayer();
+            }
+
+            setPlayerUIState("loading");
+
+            try {
+                if (guestAudio.src !== SPECIAL_STREAM_URL) {
+                    guestAudio.src = SPECIAL_STREAM_URL;
+                }
+                guestAudio.load();
+                await guestAudio.play();
+                setPlayerUIState("live");
+            } catch (err) {
+                // Si el navegador bloquea la reproducción automática o el stream tarda en responder,
+                // dejamos el stream cargado y el estado listo para que el usuario pulse REPRODUCIR.
+                setPlayerUIState("paused");
+                guestStatusText.textContent =
+                    "Stream preparado. Pulsa REPRODUCIR para escuchar Los 40 Villavicencio.";
+            }
+        }
+
+        function pauseGuestStream() {
+            guestAudio.pause();
+            setPlayerUIState("paused");
+            guestStatusText.textContent = "Reproducción en pausa.";
+        }
+
+        function stopGuestStream() {
+            guestAudio.pause();
+            guestAudio.removeAttribute("src");
+            guestAudio.load();
+            setPlayerUIState("paused");
+            guestStatusText.textContent = "Transmisión detenida.";
+        }
+
+        function activarModoEnVivo() {
+            if (eventTriggered) return;
+            eventTriggered = true;
+
+            elTimer.classList.add("hidden");
+            elHeader.textContent = "Transmisión especial habilitada:";
+            elBanner.classList.remove("hidden");
+
+            // Intenta iniciar o preparar el stream en el reproductor invitado al llegar a cero
+            playGuestSpecialStream(false);
+        }
+
+        function resetCountdownModule(seconds = DEMO_COUNTDOWN_SECONDS) {
+            eventTriggered = false;
+            targetTimestamp = Date.now() + seconds * 1000;
+            elBanner.classList.add("hidden");
+            elTimer.classList.remove("hidden");
+            elHeader.textContent = "Tiempo restante para el Especial:";
+            updateCountdown();
+        }
+
+        function updateCountdown() {
+            const now = Date.now();
+            const diff = targetTimestamp - now;
+
+            if (diff <= 0) {
+                elDays.textContent = "00";
+                elHours.textContent = "00";
+                elMinutes.textContent = "00";
+                elSeconds.textContent = "00";
+                activarModoEnVivo();
+                return;
+            }
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+            elDays.textContent = padZero(days);
+            elHours.textContent = padZero(hours);
+            elMinutes.textContent = padZero(minutes);
+            elSeconds.textContent = padZero(seconds);
+        }
+
+        // Eventos del botón dentro del banner "En Vivo Ahora"
+        btnPlayGuestSpecial.addEventListener("click", () => {
+            playGuestSpecialStream(true);
+        });
+
+        // Botones de simulación de vista previa
+        btnSimulateLive.addEventListener("click", () => {
+            targetTimestamp = Date.now();
+            updateCountdown();
+            focusGuestPlayer();
+        });
+
+        btnResetCountdown.addEventListener("click", () => {
+            resetCountdownModule(DEMO_COUNTDOWN_SECONDS);
+        });
+
+        // Controles del Reproductor Invitado
+        btnGuestPlayPause.addEventListener("click", () => {
+            if (isPlaying) {
+                pauseGuestStream();
+            } else {
+                playGuestSpecialStream(false);
+            }
+        });
+
+        btnGuestStop.addEventListener("click", stopGuestStream);
+
+        guestVolumeSlider.addEventListener("input", (e) => {
+            const vol = Number(e.target.value) / 100;
+            guestAudio.volume = vol;
+            guestAudio.muted = vol === 0;
+            btnMuteToggle.textContent = vol === 0 ? "🔇" : "🔊";
+        });
+
+        btnMuteToggle.addEventListener("click", () => {
+            guestAudio.muted = !guestAudio.muted;
+            if (guestAudio.muted) {
+                btnMuteToggle.textContent = "🔇";
+            } else {
+                if (guestAudio.volume === 0) {
+                    guestAudio.volume = 0.8;
+                    guestVolumeSlider.value = "80";
+                }
+                btnMuteToggle.textContent = "🔊";
+            }
+        });
+
+        // Sincronización con eventos nativos del elemento <audio>
+        guestAudio.addEventListener("playing", () => {
+            setPlayerUIState("live");
+        });
+
+        guestAudio.addEventListener("pause", () => {
+            if (guestAudio.getAttribute("src")) {
+                setPlayerUIState("paused");
+            }
+        });
+
+        guestAudio.addEventListener("error", () => {
+            setPlayerUIState("paused");
+            guestStatusText.textContent =
+                "No se pudo reproducir el stream directo en este entorno (verifica conexión o bloqueo de red).";
+        });
+
+        // Arranque del contador
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+    </script>
+</body>
+</html>
