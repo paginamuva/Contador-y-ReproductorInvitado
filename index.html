@@ -254,10 +254,9 @@
         const SPECIAL_STATION_NAME = "LOS 40 VILLAVICENCIO";
         const SPECIAL_STATION_SUBTITLE = "Stream oficial StreamTheWorld · Los éxitos del momento";
 
-        // Duración por defecto de la cuenta regresiva de demostración (15 segundos)
-        const DEMO_COUNTDOWN_SECONDS = 15;
-        let targetTimestamp = Date.now() + DEMO_COUNTDOWN_SECONDS * 1000;
-        let eventTriggered = false;
+        // Modo simulación (para pruebas manuales mediante botones)
+        let simulationMode = false;
+        let simulationTargetTimestamp = null;
 
         // Referencias DOM — Contador
         const elDays = document.getElementById("cdDays");
@@ -297,7 +296,6 @@
         guestAudio.volume = Number(guestVolumeSlider.value) / 100;
 
         function setPlayerUIState(state) {
-            // state: "paused" | "loading" | "live"
             if (state === "live") {
                 isPlaying = true;
                 playIcon.textContent = "❚❚";
@@ -349,8 +347,6 @@
                 await guestAudio.play();
                 setPlayerUIState("live");
             } catch (err) {
-                // Si el navegador bloquea la reproducción automática o el stream tarda en responder,
-                // dejamos el stream cargado y el estado listo para que el usuario pulse REPRODUCIR.
                 setPlayerUIState("paused");
                 guestStatusText.textContent =
                     "Stream preparado. Pulsa REPRODUCIR para escuchar Los 40 Villavicencio.";
@@ -371,49 +367,93 @@
             guestStatusText.textContent = "Transmisión detenida.";
         }
 
-        function activarModoEnVivo() {
-            if (eventTriggered) return;
-            eventTriggered = true;
+        // Obtiene la fecha del próximo viernes a las 5:00 PM (17:00:00)
+        function getNextFridayProgramStart(now) {
+            let target = new Date(now);
+            target.setHours(17, 0, 0, 0); // 5:00 PM
 
-            elTimer.classList.add("hidden");
-            elHeader.textContent = "Transmisión especial habilitada:";
-            elBanner.classList.remove("hidden");
+            // Ajusta el día de la semana para que sea Viernes (5)
+            let dayDiff = (5 - now.getDay() + 7) % 7;
 
-            // Intenta iniciar o preparar el stream en el reproductor invitado al llegar a cero
-            playGuestSpecialStream(false);
-        }
+            // Si es viernes pero ya pasó de las 5:00 PM, calculamos el viernes de la próxima semana
+            if (now.getDay() === 5 && now.getHours() >= 17) {
+                dayDiff = 7;
+            }
 
-        function resetCountdownModule(seconds = DEMO_COUNTDOWN_SECONDS) {
-            eventTriggered = false;
-            targetTimestamp = Date.now() + seconds * 1000;
-            elBanner.classList.add("hidden");
-            elTimer.classList.remove("hidden");
-            elHeader.textContent = "Tiempo restante para el Especial:";
-            updateCountdown();
+            target.setDate(now.getDate() + dayDiff);
+            return target;
         }
 
         function updateCountdown() {
-            const now = Date.now();
-            const diff = targetTimestamp - now;
+            const now = new Date();
 
-            if (diff <= 0) {
-                elDays.textContent = "00";
-                elHours.textContent = "00";
-                elMinutes.textContent = "00";
-                elSeconds.textContent = "00";
-                activarModoEnVivo();
+            // 1. Si está en modo simulación
+            if (simulationMode) {
+                const diffSim = simulationTargetTimestamp - now.getTime();
+                if (diffSim <= 0) {
+                    elDays.textContent = "00";
+                    elHours.textContent = "00";
+                    elMinutes.textContent = "00";
+                    elSeconds.textContent = "00";
+
+                    if (elTimer.classList.contains("grid")) {
+                        elTimer.classList.add("hidden");
+                        elTimer.classList.remove("grid");
+                        elHeader.textContent = "Transmisión especial habilitada:";
+                        elBanner.classList.remove("hidden");
+                        playGuestSpecialStream(false);
+                    }
+                } else {
+                    elBanner.classList.add("hidden");
+                    if (elTimer.classList.contains("hidden")) {
+                        elTimer.classList.remove("hidden");
+                        elTimer.classList.add("grid");
+                        elHeader.textContent = "Tiempo restante para el Especial:";
+                    }
+                    const days = Math.floor(diffSim / (1000 * 60 * 60 * 24));
+                    const hours = Math.floor((diffSim % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    const minutes = Math.floor((diffSim % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((diffSim % (1000 * 60)) / 1000);
+
+                    elDays.textContent = padZero(days);
+                    elHours.textContent = padZero(hours);
+                    elMinutes.textContent = padZero(minutes);
+                    elSeconds.textContent = padZero(seconds);
+                }
                 return;
             }
 
-            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+            // 2. Comportamiento en tiempo real (Viernes de 5:00 PM a 9:00 PM)
+            const isFriday = now.getDay() === 5;
+            const hour = now.getHours();
 
-            elDays.textContent = padZero(days);
-            elHours.textContent = padZero(hours);
-            elMinutes.textContent = padZero(minutes);
-            elSeconds.textContent = padZero(seconds);
+            // ¿Está dentro del horario del programa? (Viernes de 17:00 a 20:59:59)
+            if (isFriday && hour >= 17 && hour < 21) {
+                // Programa en vivo
+                elTimer.classList.add("hidden");
+                elTimer.classList.remove("grid");
+                elHeader.textContent = "Transmisión especial habilitada:";
+                elBanner.classList.remove("hidden");
+            } else {
+                // Fuera de horario -> Mostrar cuenta regresiva hacia el próximo viernes a las 17:00
+                elBanner.classList.add("hidden");
+                elTimer.classList.remove("hidden");
+                elTimer.classList.add("grid");
+                elHeader.textContent = "Tiempo restante para el Especial:";
+
+                const nextFridayStart = getNextFridayProgramStart(now);
+                const diff = nextFridayStart.getTime() - now.getTime();
+
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+                elDays.textContent = padZero(days);
+                elHours.textContent = padZero(hours);
+                elMinutes.textContent = padZero(minutes);
+                elSeconds.textContent = padZero(seconds);
+            }
         }
 
         // Eventos del botón dentro del banner "En Vivo Ahora"
@@ -423,13 +463,15 @@
 
         // Botones de simulación de vista previa
         btnSimulateLive.addEventListener("click", () => {
-            targetTimestamp = Date.now();
+            simulationMode = true;
+            simulationTargetTimestamp = Date.now(); // Cero inmediato
             updateCountdown();
             focusGuestPlayer();
         });
 
         btnResetCountdown.addEventListener("click", () => {
-            resetCountdownModule(DEMO_COUNTDOWN_SECONDS);
+            simulationMode = false;
+            updateCountdown();
         });
 
         // Controles del Reproductor Invitado
@@ -471,18 +513,3 @@
         guestAudio.addEventListener("pause", () => {
             if (guestAudio.getAttribute("src")) {
                 setPlayerUIState("paused");
-            }
-        });
-
-        guestAudio.addEventListener("error", () => {
-            setPlayerUIState("paused");
-            guestStatusText.textContent =
-                "No se pudo reproducir el stream directo en este entorno (verifica conexión o bloqueo de red).";
-        });
-
-        // Arranque del contador
-        updateCountdown();
-        setInterval(updateCountdown, 1000);
-    </script>
-</body>
-</html>
