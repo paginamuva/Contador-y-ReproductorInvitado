@@ -249,201 +249,152 @@
     </div>
 
     <script>
-        // URL oficial del stream invitado solicitado
-        const SPECIAL_STREAM_URL = "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_VILLAO.mp3";
-        const SPECIAL_STATION_NAME = "LOS 40 VILLAVICENCIO";
-        const SPECIAL_STATION_SUBTITLE = "Stream oficial StreamTheWorld · Los éxitos del momento";
+        document.addEventListener("DOMContentLoaded", function () {
+            const SPECIAL_STREAM_URL = "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_VILLAO.mp3";
+            const SPECIAL_STATION_NAME = "LOS 40 VILLAVICENCIO";
+            const SPECIAL_STATION_SUBTITLE = "Stream oficial StreamTheWorld · Los éxitos del momento";
 
-        // Modo simulación (para pruebas manuales mediante botones)
-        let simulationMode = false;
-        let simulationTargetTimestamp = null;
+            // Modo simulación (para pruebas manuales mediante botones)
+            let simulationMode = false;
+            let simulationTargetTimestamp = null;
 
-        // Referencias DOM — Contador
-        const elDays = document.getElementById("cdDays");
-        const elHours = document.getElementById("cdHours");
-        const elMinutes = document.getElementById("cdMinutes");
-        const elSeconds = document.getElementById("cdSeconds");
-        const elTimer = document.getElementById("countdownTimer");
-        const elHeader = document.getElementById("countdownHeader");
-        const elBanner = document.getElementById("onAirNowBanner");
-        const btnPlayGuestSpecial = document.getElementById("btnPlayGuestSpecial");
+            // Referencias DOM — Contador
+            const elDays = document.getElementById("cdDays");
+            const elHours = document.getElementById("cdHours");
+            const elMinutes = document.getElementById("cdMinutes");
+            const elSeconds = document.getElementById("cdSeconds");
+            const elTimer = document.getElementById("countdownTimer");
+            const elHeader = document.getElementById("countdownHeader");
+            const elBanner = document.getElementById("onAirNowBanner");
+            const btnPlayGuestSpecial = document.getElementById("btnPlayGuestSpecial");
 
-        // Referencias DOM — Botones de prueba
-        const btnSimulateLive = document.getElementById("btnSimulateLive");
-        const btnResetCountdown = document.getElementById("btnResetCountdown");
+            // Referencias DOM — Botones de prueba
+            const btnSimulateLive = document.getElementById("btnSimulateLive");
+            const btnResetCountdown = document.getElementById("btnResetCountdown");
 
-        // Referencias DOM — Reproductor Invitado
-        const guestAudio = document.getElementById("guestAudio");
-        const guestPlayerCard = document.getElementById("guestPlayerCard");
-        const guestStationTitle = document.getElementById("guestStationTitle");
-        const guestStationSubtitle = document.getElementById("guestStationSubtitle");
-        const btnGuestPlayPause = document.getElementById("btnGuestPlayPause");
-        const playIcon = document.getElementById("playIcon");
-        const playLabel = document.getElementById("playLabel");
-        const btnGuestStop = document.getElementById("btnGuestStop");
-        const btnMuteToggle = document.getElementById("btnMuteToggle");
-        const guestVolumeSlider = document.getElementById("guestVolumeSlider");
-        const guestStatusBadge = document.getElementById("guestStatusBadge");
-        const guestStatusText = document.getElementById("guestStatusText");
+            // Referencias DOM — Reproductor Invitado
+            const guestAudio = document.getElementById("guestAudio");
+            const guestPlayerCard = document.getElementById("guestPlayerCard");
+            const guestStationTitle = document.getElementById("guestStationTitle");
+            const guestStationSubtitle = document.getElementById("guestStationSubtitle");
+            const btnGuestPlayPause = document.getElementById("btnGuestPlayPause");
+            const playIcon = document.getElementById("playIcon");
+            const playLabel = document.getElementById("playLabel");
+            const btnGuestStop = document.getElementById("btnGuestStop");
+            const btnMuteToggle = document.getElementById("btnMuteToggle");
+            const guestVolumeSlider = document.getElementById("guestVolumeSlider");
+            const guestStatusBadge = document.getElementById("guestStatusBadge");
+            const guestStatusText = document.getElementById("guestStatusText");
 
-        let isPlaying = false;
+            let isPlaying = false;
 
-        function padZero(num) {
-            return String(Math.max(0, num)).padStart(2, "0");
-        }
-
-        // Inicializa volumen
-        guestAudio.volume = Number(guestVolumeSlider.value) / 100;
-
-        function setPlayerUIState(state) {
-            if (state === "live") {
-                isPlaying = true;
-                playIcon.textContent = "❚❚";
-                playLabel.textContent = "PAUSAR";
-                guestStatusBadge.textContent = "EN VIVO";
-                guestStatusBadge.className =
-                    "inline-flex items-center justify-center px-3.5 py-2 rounded-lg border-2 border-emerald-400 bg-emerald-950/60 text-emerald-300 font-display font-extrabold text-xs uppercase tracking-wider";
-                guestStatusText.textContent = `Transmitiendo en vivo: ${SPECIAL_STATION_NAME}`;
-            } else if (state === "loading") {
-                isPlaying = true;
-                playIcon.textContent = "⏳";
-                playLabel.textContent = "CONECTANDO";
-                guestStatusBadge.textContent = "CONECTANDO";
-                guestStatusBadge.className =
-                    "inline-flex items-center justify-center px-3.5 py-2 rounded-lg border-2 border-cyan-400 bg-slate-950 text-cyan-300 font-display font-extrabold text-xs uppercase tracking-wider";
-                guestStatusText.textContent = `Conectando con ${SPECIAL_STATION_NAME}...`;
-            } else {
-                isPlaying = false;
-                playIcon.textContent = "▶";
-                playLabel.textContent = "REPRODUCIR";
-                guestStatusBadge.textContent = "PAUSADO";
-                guestStatusBadge.className =
-                    "inline-flex items-center justify-center px-3.5 py-2 rounded-lg border-2 border-amber-400 bg-slate-950 text-amber-400 font-display font-extrabold text-xs uppercase tracking-wider";
-            }
-        }
-
-        function focusGuestPlayer() {
-            guestPlayerCard.scrollIntoView({ behavior: "smooth", block: "center" });
-            guestPlayerCard.classList.remove("player-alert");
-            void guestPlayerCard.offsetWidth; // Reinicia animación
-            guestPlayerCard.classList.add("player-alert");
-        }
-
-        async function playGuestSpecialStream(shouldScroll = false) {
-            guestStationTitle.textContent = SPECIAL_STATION_NAME;
-            guestStationSubtitle.textContent = SPECIAL_STATION_SUBTITLE;
-
-            if (shouldScroll) {
-                focusGuestPlayer();
+            function padZero(num) {
+                return String(Math.max(0, num)).padStart(2, "0");
             }
 
-            setPlayerUIState("loading");
+            guestAudio.volume = Number(guestVolumeSlider.value) / 100;
 
-            try {
-                if (guestAudio.src !== SPECIAL_STREAM_URL) {
-                    guestAudio.src = SPECIAL_STREAM_URL;
-                }
-                guestAudio.load();
-                await guestAudio.play();
-                setPlayerUIState("live");
-            } catch (err) {
-                setPlayerUIState("paused");
-                guestStatusText.textContent =
-                    "Stream preparado. Pulsa REPRODUCIR para escuchar Los 40 Villavicencio.";
-            }
-        }
-
-        function pauseGuestStream() {
-            guestAudio.pause();
-            setPlayerUIState("paused");
-            guestStatusText.textContent = "Reproducción en pausa.";
-        }
-
-        function stopGuestStream() {
-            guestAudio.pause();
-            guestAudio.removeAttribute("src");
-            guestAudio.load();
-            setPlayerUIState("paused");
-            guestStatusText.textContent = "Transmisión detenida.";
-        }
-
-        // Obtiene la fecha del próximo viernes a las 5:00 PM (17:00:00)
-        function getNextFridayProgramStart(now) {
-            let target = new Date(now);
-            target.setHours(17, 0, 0, 0); // 5:00 PM
-
-            // Ajusta el día de la semana para que sea Viernes (5)
-            let dayDiff = (5 - now.getDay() + 7) % 7;
-
-            // Si es viernes pero ya pasó de las 5:00 PM, calculamos el viernes de la próxima semana
-            if (now.getDay() === 5 && now.getHours() >= 17) {
-                dayDiff = 7;
-            }
-
-            target.setDate(now.getDate() + dayDiff);
-            return target;
-        }
-
-        function updateCountdown() {
-            const now = new Date();
-
-            // 1. Si está en modo simulación
-            if (simulationMode) {
-                const diffSim = simulationTargetTimestamp - now.getTime();
-                if (diffSim <= 0) {
-                    elDays.textContent = "00";
-                    elHours.textContent = "00";
-                    elMinutes.textContent = "00";
-                    elSeconds.textContent = "00";
-
-                    if (elTimer.classList.contains("grid")) {
-                        elTimer.classList.add("hidden");
-                        elTimer.classList.remove("grid");
-                        elHeader.textContent = "Transmisión especial habilitada:";
-                        elBanner.classList.remove("hidden");
-                        playGuestSpecialStream(false);
-                    }
+            function setPlayerUIState(state) {
+                if (state === "live") {
+                    isPlaying = true;
+                    playIcon.textContent = "❚❚";
+                    playLabel.textContent = "PAUSAR";
+                    guestStatusBadge.textContent = "EN VIVO";
+                    guestStatusBadge.className =
+                        "inline-flex items-center justify-center px-3.5 py-2 rounded-lg border-2 border-emerald-400 bg-emerald-950/60 text-emerald-300 font-display font-extrabold text-xs uppercase tracking-wider";
+                    guestStatusText.textContent = `Transmitiendo en vivo: ${SPECIAL_STATION_NAME}`;
+                } else if (state === "loading") {
+                    isPlaying = true;
+                    playIcon.textContent = "⏳";
+                    playLabel.textContent = "CONECTANDO";
+                    guestStatusBadge.textContent = "CONECTANDO";
+                    guestStatusBadge.className =
+                        "inline-flex items-center justify-center px-3.5 py-2 rounded-lg border-2 border-cyan-400 bg-slate-950 text-cyan-300 font-display font-extrabold text-xs uppercase tracking-wider";
+                    guestStatusText.textContent = `Conectando con ${SPECIAL_STATION_NAME}...`;
                 } else {
-                    elBanner.classList.add("hidden");
-                    if (elTimer.classList.contains("hidden")) {
-                        elTimer.classList.remove("hidden");
-                        elTimer.classList.add("grid");
-                        elHeader.textContent = "Tiempo restante para el Especial:";
-                    }
-                    const days = Math.floor(diffSim / (1000 * 60 * 60 * 24));
-                    const hours = Math.floor((diffSim % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                    const minutes = Math.floor((diffSim % (1000 * 60 * 60)) / (1000 * 60));
-                    const seconds = Math.floor((diffSim % (1000 * 60)) / 1000);
-
-                    elDays.textContent = padZero(days);
-                    elHours.textContent = padZero(hours);
-                    elMinutes.textContent = padZero(minutes);
-                    elSeconds.textContent = padZero(seconds);
+                    isPlaying = false;
+                    playIcon.textContent = "▶";
+                    playLabel.textContent = "REPRODUCIR";
+                    guestStatusBadge.textContent = "PAUSADO";
+                    guestStatusBadge.className =
+                        "inline-flex items-center justify-center px-3.5 py-2 rounded-lg border-2 border-amber-400 bg-slate-950 text-amber-400 font-display font-extrabold text-xs uppercase tracking-wider";
                 }
-                return;
             }
 
-            // 2. Comportamiento en tiempo real (Viernes de 5:00 PM a 9:00 PM)
-            const isFriday = now.getDay() === 5;
-            const hour = now.getHours();
+            function focusGuestPlayer() {
+                guestPlayerCard.scrollIntoView({ behavior: "smooth", block: "center" });
+                guestPlayerCard.classList.remove("player-alert");
+                void guestPlayerCard.offsetWidth;
+                guestPlayerCard.classList.add("player-alert");
+            }
 
-            // ¿Está dentro del horario del programa? (Viernes de 17:00 a 20:59:59)
-            if (isFriday && hour >= 17 && hour < 21) {
-                // Programa en vivo
+            async function playGuestSpecialStream(shouldScroll = false) {
+                guestStationTitle.textContent = SPECIAL_STATION_NAME;
+                guestStationSubtitle.textContent = SPECIAL_STATION_SUBTITLE;
+
+                if (shouldScroll) {
+                    focusGuestPlayer();
+                }
+
+                setPlayerUIState("loading");
+
+                try {
+                    if (guestAudio.src !== SPECIAL_STREAM_URL) {
+                        guestAudio.src = SPECIAL_STREAM_URL;
+                    }
+                    guestAudio.load();
+                    await guestAudio.play();
+                    setPlayerUIState("live");
+                } catch (err) {
+                    setPlayerUIState("paused");
+                    guestStatusText.textContent =
+                        "Stream preparado. Pulsa REPRODUCIR para escuchar Los 40 Villavicencio.";
+                }
+            }
+
+            function pauseGuestStream() {
+                guestAudio.pause();
+                setPlayerUIState("paused");
+                guestStatusText.textContent = "Reproducción en pausa.";
+            }
+
+            function stopGuestStream() {
+                guestAudio.pause();
+                guestAudio.removeAttribute("src");
+                guestAudio.load();
+                setPlayerUIState("paused");
+                guestStatusText.textContent = "Transmisión detenida.";
+            }
+
+            // Próximo viernes a las 5:00 PM (17:00:00)
+            function getNextFridayProgramStart(now) {
+                const target = new Date(now);
+                target.setHours(17, 0, 0, 0);
+
+                let dayDiff = (5 - now.getDay() + 7) % 7;
+                if (now.getDay() === 5 && now.getHours() >= 17) {
+                    dayDiff = 7;
+                }
+
+                target.setDate(now.getDate() + dayDiff);
+                return target;
+            }
+
+            function showLiveBanner() {
                 elTimer.classList.add("hidden");
                 elTimer.classList.remove("grid");
                 elHeader.textContent = "Transmisión especial habilitada:";
                 elBanner.classList.remove("hidden");
-            } else {
-                // Fuera de horario -> Mostrar cuenta regresiva hacia el próximo viernes a las 17:00
+            }
+
+            function showCountdownTimer() {
                 elBanner.classList.add("hidden");
                 elTimer.classList.remove("hidden");
                 elTimer.classList.add("grid");
                 elHeader.textContent = "Tiempo restante para el Especial:";
+            }
 
-                const nextFridayStart = getNextFridayProgramStart(now);
-                const diff = nextFridayStart.getTime() - now.getTime();
-
+            function renderDiff(diff) {
                 const days = Math.floor(diff / (1000 * 60 * 60 * 24));
                 const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
                 const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
@@ -454,62 +405,103 @@
                 elMinutes.textContent = padZero(minutes);
                 elSeconds.textContent = padZero(seconds);
             }
-        }
 
-        // Eventos del botón dentro del banner "En Vivo Ahora"
-        btnPlayGuestSpecial.addEventListener("click", () => {
-            playGuestSpecialStream(true);
-        });
+            function updateCountdown() {
+                const now = new Date();
 
-        // Botones de simulación de vista previa
-        btnSimulateLive.addEventListener("click", () => {
-            simulationMode = true;
-            simulationTargetTimestamp = Date.now(); // Cero inmediato
-            updateCountdown();
-            focusGuestPlayer();
-        });
-
-        btnResetCountdown.addEventListener("click", () => {
-            simulationMode = false;
-            updateCountdown();
-        });
-
-        // Controles del Reproductor Invitado
-        btnGuestPlayPause.addEventListener("click", () => {
-            if (isPlaying) {
-                pauseGuestStream();
-            } else {
-                playGuestSpecialStream(false);
-            }
-        });
-
-        btnGuestStop.addEventListener("click", stopGuestStream);
-
-        guestVolumeSlider.addEventListener("input", (e) => {
-            const vol = Number(e.target.value) / 100;
-            guestAudio.volume = vol;
-            guestAudio.muted = vol === 0;
-            btnMuteToggle.textContent = vol === 0 ? "🔇" : "🔊";
-        });
-
-        btnMuteToggle.addEventListener("click", () => {
-            guestAudio.muted = !guestAudio.muted;
-            if (guestAudio.muted) {
-                btnMuteToggle.textContent = "🔇";
-            } else {
-                if (guestAudio.volume === 0) {
-                    guestAudio.volume = 0.8;
-                    guestVolumeSlider.value = "80";
+                if (simulationMode) {
+                    const diffSim = simulationTargetTimestamp - now.getTime();
+                    if (diffSim <= 0) {
+                        elDays.textContent = "00";
+                        elHours.textContent = "00";
+                        elMinutes.textContent = "00";
+                        elSeconds.textContent = "00";
+                        showLiveBanner();
+                    } else {
+                        showCountdownTimer();
+                        renderDiff(diffSim);
+                    }
+                    return;
                 }
-                btnMuteToggle.textContent = "🔊";
+
+                // Viernes (5) de 17:00 a 20:59:59
+                const isFriday = now.getDay() === 5;
+                const hour = now.getHours();
+
+                if (isFriday && hour >= 17 && hour < 21) {
+                    showLiveBanner();
+                } else {
+                    showCountdownTimer();
+                    const nextFridayStart = getNextFridayProgramStart(now);
+                    renderDiff(nextFridayStart.getTime() - now.getTime());
+                }
             }
-        });
 
-        // Sincronización con eventos nativos del elemento <audio>
-        guestAudio.addEventListener("playing", () => {
-            setPlayerUIState("live");
-        });
+            btnPlayGuestSpecial.addEventListener("click", () => {
+                playGuestSpecialStream(true);
+            });
 
-        guestAudio.addEventListener("pause", () => {
-            if (guestAudio.getAttribute("src")) {
+            btnSimulateLive.addEventListener("click", () => {
+                simulationMode = true;
+                simulationTargetTimestamp = Date.now();
+                updateCountdown();
+                focusGuestPlayer();
+            });
+
+            btnResetCountdown.addEventListener("click", () => {
+                simulationMode = false;
+                updateCountdown();
+            });
+
+            btnGuestPlayPause.addEventListener("click", () => {
+                if (isPlaying) {
+                    pauseGuestStream();
+                } else {
+                    playGuestSpecialStream(false);
+                }
+            });
+
+            btnGuestStop.addEventListener("click", stopGuestStream);
+
+            guestVolumeSlider.addEventListener("input", (e) => {
+                const vol = Number(e.target.value) / 100;
+                guestAudio.volume = vol;
+                guestAudio.muted = vol === 0;
+                btnMuteToggle.textContent = vol === 0 ? "🔇" : "🔊";
+            });
+
+            btnMuteToggle.addEventListener("click", () => {
+                guestAudio.muted = !guestAudio.muted;
+                if (guestAudio.muted) {
+                    btnMuteToggle.textContent = "🔇";
+                } else {
+                    if (guestAudio.volume === 0) {
+                        guestAudio.volume = 0.8;
+                        guestVolumeSlider.value = "80";
+                    }
+                    btnMuteToggle.textContent = "🔊";
+                }
+            });
+
+            guestAudio.addEventListener("playing", () => {
+                setPlayerUIState("live");
+            });
+
+            guestAudio.addEventListener("pause", () => {
+                if (guestAudio.getAttribute("src")) {
+                    setPlayerUIState("paused");
+                }
+            });
+
+            guestAudio.addEventListener("error", () => {
                 setPlayerUIState("paused");
+                guestStatusText.textContent =
+                    "No se pudo reproducir el stream directo en este entorno (verifica conexión o bloqueo de red).";
+            });
+
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
+        });
+    </script>
+</body>
+</html>
